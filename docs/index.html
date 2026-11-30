@@ -107,13 +107,14 @@ a { color: var(--accent); }
 /* 頂部列 */
 .content { min-width: 0; }
 .topbar {
+  position: relative; z-index: 20;
   padding: max(10px, env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--line);
   background: rgba(7, 9, 14, .55); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
 @media (min-width: 760px) { .topbar { position: sticky; top: 0; z-index: 20; } }
 @media (min-width: 1100px) { .topbar { padding: 14px 28px; } .topbar .brand { display: none; } .topbar .inner { max-width: 1184px; } }
 .topbar .inner { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
-.when { display: grid; min-width: 0; margin-right: auto; line-height: 1.35; }
+.when { display: grid; flex: 1 1 0; min-width: 0; line-height: 1.35; }
 .when b { font-size: 14px; white-space: nowrap; }
 .when span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status {
@@ -356,6 +357,149 @@ details.panel[open] summary .chev { transform: rotate(90deg); }
 .tab[aria-current="page"] { color: var(--ink); background: var(--glass-2); }
 .tab[aria-current="page"] .tn { color: var(--accent); }
 
+/* 會員登入：頂部列按鈕、帳號選單、登入對話框（邏輯在 auth.js） */
+.login-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
+  padding: 5px 12px 5px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--glass-2); color: var(--ink); cursor: pointer;
+}
+.login-btn:hover { background: var(--glass-3); }
+.acct { position: relative; flex: none; }
+.acct-btn {
+  display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer;
+  padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass-2);
+}
+.acct-btn:hover { background: var(--glass-3); }
+.acct-av {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.acct-av.lg { width: 38px; height: 38px; font-size: 16px; }
+.acct-email { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev-d { color: var(--muted); }
+@media (max-width: 759px) { .acct-email, .acct-btn .chev-d { display: none; } .acct-btn { padding: 3px; } }
+/* 窄螢幕有登入按鈕時，更新狀態只留色點（文字仍給讀屏軟體），讓日期、狀態、登入排在同一行 */
+@media (max-width: 420px) {
+  .topbar .inner:has(#login-btn:not([hidden]), #acct:not([hidden])) .status { padding: 8px; }
+  .topbar .inner:has(#login-btn:not([hidden]), #acct:not([hidden])) .status span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.when b { overflow: hidden; text-overflow: ellipsis; }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: 268px; padding: 6px; background: rgba(16, 20, 29, .96); }
+.acct-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.acct-who { display: grid; min-width: 0; line-height: 1.4; }
+.acct-who b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-who span { font-size: 12px; color: var(--muted); }
+.menu-item {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none;
+  font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer;
+}
+.menu-item svg { flex: none; color: var(--ink-2); }
+.menu-item:hover:not(:disabled) { background: rgba(255, 255, 255, .07); }
+.menu-item:disabled { color: var(--ink-2); cursor: default; }
+.menu-item small { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+dialog.auth { width: min(420px, calc(100vw - 24px)); max-width: none; max-height: none; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: visible; }
+dialog.auth::backdrop { background: rgba(3, 5, 9, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html:has(dialog.auth[open]) { overflow: hidden; }
+/* 手機靠上顯示，鍵盤彈出時欄位不會被蓋住 */
+@media (max-width: 520px) { dialog.auth { margin: max(12px, env(safe-area-inset-top)) auto auto; } }
+.auth-card {
+  position: relative; display: grid; gap: 16px; padding: 22px 22px 20px; border-radius: 22px;
+  max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain;
+  background: radial-gradient(120% 70% at 0% 0%, rgba(109, 167, 236, .16), transparent 60%), rgba(17, 21, 30, .92);
+  border: 1px solid var(--line-2); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.auth-x {
+  position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0;
+  border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink-2); cursor: pointer;
+}
+.auth-x:hover { color: var(--ink); background: rgba(255, 255, 255, .09); }
+.auth-brand { display: flex; align-items: center; gap: 10px; padding-right: 40px; }
+.auth-brand b { display: block; font-size: 16px; line-height: 1.3; }
+.auth-brand span { display: block; font-size: 12px; color: var(--muted); }
+.auth-note {
+  margin: 0; padding: 9px 12px; font-size: 12px; line-height: 1.5; color: var(--ink-2); border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+.auth-note b { color: var(--warn); margin-right: 6px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.auth-tabs button { padding: 7px 0; font-size: 14px; }
+.auth-form { display: grid; gap: 14px; }
+.auth-sub { margin: 0; font-size: 13px; color: var(--ink-2); }
+.view-head h2 { margin: 0 0 4px; font-size: 20px; }
+.view-head p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.center { text-align: center; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; color: var(--ink-2); }
+.field-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.input {
+  width: 100%; font: inherit; font-size: 16px; color: var(--ink); padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: rgba(0, 0, 0, .3); transition: border-color .15s, box-shadow .15s;
+}
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
+.input[aria-invalid="true"] { border-color: var(--fail); }
+.input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--fail) 22%, transparent); }
+.field-err { margin: 0; font-size: 12px; color: var(--fail); }
+.pw { position: relative; }
+.pw .input { padding-right: 46px; }
+.pw-eye {
+  position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer;
+}
+.pw-eye:hover { color: var(--ink); }
+.pw-eye .off, .pw-eye[aria-pressed="true"] .on { display: none; }
+.pw-eye[aria-pressed="true"] .off { display: block; }
+.pw-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); }
+.pw-rules li::before { content: "○"; display: inline-block; width: 1.1em; }
+.pw-rules li.ok { color: var(--ok); }
+.pw-rules li.ok::before { content: "✓"; }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.auth-msg {
+  margin: 0; padding: 10px 12px; font-size: 13px; line-height: 1.5; border-radius: 12px; color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.auth-msg.err { --c: var(--fail); } .auth-msg.ok { --c: var(--ok); } .auth-msg.info { --c: var(--info); }
+.auth-msg .link-btn { padding: 0; font-size: 13px; text-decoration: underline; }
+.btn-primary {
+  width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 650;
+  padding: 12px; border: 0; border-radius: 12px; cursor: pointer; color: var(--on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 26px rgba(109, 167, 236, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+.btn-primary:disabled { opacity: .7; cursor: progress; }
+.btn-ghost { width: 100%; font: inherit; font-size: 14px; padding: 11px; border-radius: 12px; cursor: pointer; color: var(--ink); border: 1px solid var(--line-2); background: rgba(255, 255, 255, .05); }
+.btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .09); }
+.btn-ghost:disabled { color: var(--muted); cursor: default; }
+.auth-foot { margin: 0; text-align: center; font-size: 13px; color: var(--ink-2); }
+.link-btn.sm { font-size: 12px; padding: 0; }
+.perks {
+  padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent-2) 10%, transparent));
+}
+.perks-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.perks-head .num { font-size: 13px; color: var(--ink-2); }
+.perks-head .num b { font-size: 18px; color: var(--ink); }
+.perks ul { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+.perks li::before { content: "✓"; margin-right: 8px; font-weight: 700; color: var(--accent); }
+.perks p { margin: 0; font-size: 12px; color: var(--muted); }
+.sent-icon {
+  width: 56px; height: 56px; margin: 2px auto 0; border-radius: 18px; display: grid; place-items: center;
+  color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 30px rgba(109, 167, 236, .35);
+}
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 70; max-width: calc(100vw - 32px);
+  padding: 10px 16px; border-radius: 999px; font-size: 14px; color: var(--ink); background: rgba(20, 24, 33, .92); border: 1px solid var(--line-2);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 1100px) { .toast { bottom: 28px; } }
+/* iOS 對小於 16px 的輸入框會自動放大畫面 */
+@media (pointer: coarse) { .search, .select { font-size: 16px; } }
+
 /* 載入中與錯誤 */
 .skeleton { display: grid; gap: 12px; }
 .sk { height: 120px; border-radius: var(--radius); background: linear-gradient(100deg, rgba(255, 255, 255, .04) 30%, rgba(255, 255, 255, .09) 50%, rgba(255, 255, 255, .04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s infinite linear; }
@@ -408,6 +552,24 @@ details.panel[open] summary .chev { transform: rotate(90deg); }
           <div class="search-pop glass" id="gq-list" role="listbox" aria-label="搜尋結果" hidden></div>
         </div>
         <span class="status" id="status" hidden><i></i><span></span></span>
+        <button type="button" class="login-btn" id="login-btn" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>登入</span>
+        </button>
+        <div class="acct" id="acct" hidden>
+          <button type="button" class="acct-btn" id="acct-btn" aria-expanded="false" aria-controls="acct-menu" aria-label="帳號選單">
+            <span class="acct-av" aria-hidden="true"></span><span class="acct-email" id="acct-email"></span>
+            <svg class="chev-d" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <div class="acct-menu glass" id="acct-menu" hidden>
+            <div class="acct-head"><span class="acct-av lg" aria-hidden="true"></span><div class="acct-who"><b id="acct-menu-email"></b><span id="acct-plan">會員方案：尚未訂閱</span></div></div>
+            <button type="button" class="menu-item" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>訂閱 NT$699／月<small>即將開放</small>
+            </button>
+            <button type="button" class="menu-item" id="signout">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>登出
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -507,6 +669,114 @@ details.panel[open] summary .chev { transform: rotate(90deg); }
   </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="切換名單" hidden></nav>
+
+<dialog class="auth" id="auth" aria-label="會員登入">
+  <div class="auth-card">
+    <button type="button" class="auth-x" data-auth-close aria-label="關閉">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <div class="auth-brand">
+      <div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16"><rect x="1" y="7" width="3" height="8" rx="1" fill="#06101f"/><rect x="6.5" y="3" width="3" height="12" rx="1" fill="#06101f"/><rect x="12" y="9" width="3" height="6" rx="1" fill="#06101f" opacity=".6"/></svg></div>
+      <div><b>MACD 選股會員</b><span>每日三週期共振名單</span></div>
+    </div>
+    <p class="auth-note" id="auth-preview" hidden><b>預覽模式</b>會員系統尚未啟用，送出不會建立帳號，也不會寄信。</p>
+    <div class="seg auth-tabs" id="auth-tabs" role="group" aria-label="登入或註冊">
+      <button type="button" data-tab="signin" aria-pressed="true">登入</button>
+      <button type="button" data-tab="signup" aria-pressed="false">註冊</button>
+    </div>
+
+    <form class="auth-form" data-view="signin" novalidate>
+      <p class="auth-sub">登入後查看完整名單、差 1 條件與條件明細。</p>
+        <div class="field">
+          <label for="si-email">Email</label>
+          <input class="input" id="si-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="si-email-err">
+          <p class="field-err" id="si-email-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-row"><label for="si-pw">密碼</label><button type="button" class="link-btn sm" data-goto="forgot">忘記密碼？</button></div>
+          <div class="pw"><input class="input" id="si-pw" name="password" type="password" data-pw autocomplete="current-password" aria-describedby="si-pw-err"><button type="button" class="pw-eye" aria-label="顯示密碼" aria-pressed="false"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+          <p class="field-err" id="si-pw-err" hidden></p>
+        </div>
+        <p class="auth-msg" role="alert" hidden></p>
+      <button type="submit" class="btn-primary" data-busy="登入中…">登入</button>
+      <p class="auth-foot">還沒有帳號？<button type="button" class="link-btn" data-goto="signup">免費註冊</button></p>
+    </form>
+
+    <form class="auth-form" data-view="signup" novalidate hidden>
+      <div class="perks">
+        <div class="perks-head"><b>訂閱會員</b><span class="num"><b>NT$699</b>／月</span></div>
+        <ul>
+          <li>三份名單的完整股票清單</li>
+          <li>差 1 條件名單與 8 個條件的數值明細</li>
+          <li>全名單搜尋，每個交易日 18:00 後更新</li>
+        </ul>
+        <p>註冊免費；完成訂閱後自動開通。訂閱功能即將開放。</p>
+      </div>
+        <div class="field">
+          <label for="su-email">Email</label>
+          <input class="input" id="su-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="su-email-err">
+          <p class="field-err" id="su-email-err" hidden></p>
+        </div>
+        <div class="field">
+          <label for="su-pw">密碼</label>
+          <div class="pw"><input class="input" id="su-pw" name="password" type="password" data-pw autocomplete="new-password" aria-describedby="su-pw-rules su-pw-err"><button type="button" class="pw-eye" aria-label="顯示密碼" aria-pressed="false"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+          <ul class="pw-rules" id="su-pw-rules" aria-label="密碼規則"><li data-rule="len">至少 8 個字元</li><li data-rule="alpha">包含英文字母</li><li data-rule="digit">包含數字</li></ul>
+          <p class="field-err" id="su-pw-err" hidden></p>
+        </div>
+        <div class="field">
+          <label for="su-pw2">再輸入一次密碼</label>
+          <div class="pw"><input class="input" id="su-pw2" name="confirm" type="password" data-pw autocomplete="new-password" aria-describedby="su-pw2-err"><button type="button" class="pw-eye" aria-label="顯示密碼" aria-pressed="false"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+          <p class="field-err" id="su-pw2-err" hidden></p>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="su-terms" name="terms" aria-describedby="su-terms-err"><span>我已閱讀並同意服務條款與隱私權政策</span></label>
+          <p class="field-err" id="su-terms-err" hidden></p>
+        </div>
+        <p class="auth-msg" role="alert" hidden></p>
+      <button type="submit" class="btn-primary" data-busy="建立中…">建立帳號</button>
+      <p class="auth-foot">已經有帳號？<button type="button" class="link-btn" data-goto="signin">登入</button></p>
+    </form>
+
+    <form class="auth-form" data-view="forgot" novalidate hidden>
+      <div class="view-head"><h2>忘記密碼</h2><p>輸入註冊時的 Email，我們會寄一封重設密碼的信給你。</p></div>
+        <div class="field">
+          <label for="fg-email">Email</label>
+          <input class="input" id="fg-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="fg-email-err">
+          <p class="field-err" id="fg-email-err" hidden></p>
+        </div>
+        <p class="auth-msg" role="alert" hidden></p>
+      <button type="submit" class="btn-primary" data-busy="寄送中…">寄送重設連結</button>
+      <p class="auth-foot"><button type="button" class="link-btn" data-goto="signin">← 返回登入</button></p>
+    </form>
+
+    <form class="auth-form" data-view="reset" novalidate hidden>
+      <div class="view-head"><h2>設定新密碼</h2><p>輸入新的密碼，完成後就會以新密碼登入。</p></div>
+        <div class="field">
+          <label for="rs-pw">新密碼</label>
+          <div class="pw"><input class="input" id="rs-pw" name="password" type="password" data-pw autocomplete="new-password" aria-describedby="rs-pw-rules rs-pw-err"><button type="button" class="pw-eye" aria-label="顯示密碼" aria-pressed="false"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+          <ul class="pw-rules" id="rs-pw-rules" aria-label="密碼規則"><li data-rule="len">至少 8 個字元</li><li data-rule="alpha">包含英文字母</li><li data-rule="digit">包含數字</li></ul>
+          <p class="field-err" id="rs-pw-err" hidden></p>
+        </div>
+        <div class="field">
+          <label for="rs-pw2">再輸入一次密碼</label>
+          <div class="pw"><input class="input" id="rs-pw2" name="confirm" type="password" data-pw autocomplete="new-password" aria-describedby="rs-pw2-err"><button type="button" class="pw-eye" aria-label="顯示密碼" aria-pressed="false"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+          <p class="field-err" id="rs-pw2-err" hidden></p>
+        </div>
+        <p class="auth-msg" role="alert" hidden></p>
+      <button type="submit" class="btn-primary" data-busy="更新中…">更新密碼</button>
+    </form>
+
+    <div class="auth-form" data-view="sent" hidden>
+      <div class="sent-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div>
+      <div class="view-head center"><h2 id="sent-title">請到信箱收信</h2><p id="sent-text"></p></div>
+      <p class="auth-sub center">沒收到信？先看看垃圾郵件匣，或稍後重新寄送。</p>
+        <p class="auth-msg" role="alert" hidden></p>
+      <button type="button" class="btn-ghost" id="sent-resend">重新寄送</button>
+      <p class="auth-foot"><button type="button" class="link-btn" data-goto="signin">返回登入</button></p>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -1272,5 +1542,6 @@ window.addEventListener("resize", () => {
 });
 load();
 </script>
+<script src="auth.js"></script>
 </body>
 </html>

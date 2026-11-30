@@ -17,6 +17,7 @@
 - 2026-10-31：v1.1。股票池加入上櫃；同一套條件套用兩組週期（第 1 組 60 分／日／週、第 2 組 日／週／月）；新增獨立的觀察清單（詳見 `SPEC.md` 第 14 節、`LOGIC.md`）。
 - 2026-11-03：v1.1.1。11/2 兩次整點排程沒有觸發，排程改為避開整點並加開補跑；修正 7 項資料防護問題（詳見 `SPEC.md` 第 14 節）。
 - 2026-11-19：v1.2。儀表板依 GoStock 設計稿改版（側欄＋大盤卡、今日入選卡片、大盤走勢圖、右側名單、全名單搜尋），新增加權／櫃買指數與個股漲跌幅（詳見 `SPEC.md` 第 14 節）。
+- 2026-12-01：會員登入介面完成（Email 註冊、登入、忘記密碼、帳號選單），尚未連線會員系統；規劃與啟用步驟見下方「會員制（建置中）」。
 - 下一步：完成 M3 上線驗收（見下方清單），觀察連續 5 個交易日自動更新。
 
 ## 選股條件
@@ -128,6 +129,30 @@ GitHub 右上角頭像 → Settings → Developer settings → Personal access t
 | Pages 沒有更新 | 確認 Actions 有產生 `data: YYYY-MM-DD screener results` commit，再看 Actions 頁的 pages-build-deployment 是否成功 |
 | 證交所連線出現 SSL 憑證錯誤 | 維持 Python 3.12；較新的 Python 對憑證檢查較嚴格 |
 
+## 會員制（建置中）
+
+規劃：Email 註冊、付費訂閱 NT$699／月（綠界定期定額）。訪客只看大盤與各名單入選數，訂閱會員看完整名單、差 1 條件、條件明細與全名單搜尋。技術採 Supabase（資料庫＋會員登入＋RLS 權限）與 Resend（寄驗證信）；網站之後搬到 Cloudflare Pages，repo 改為私有。決策紀錄見 `SPEC.md` 第 14 節。
+
+| 階段 | 內容 | 狀態 |
+| --- | --- | --- |
+| 登入介面 | `docs/auth.js`：註冊、登入、忘記密碼、信件連結回站、帳號選單 | ✅ 完成，尚未啟用 |
+| 搬家 | Cloudflare Pages＋自有網域，確認後 repo 改私有 | 待 Alvin 開帳號 |
+| 資料庫 | Supabase 資料表與 RLS；選股結果寫進資料庫，公開 JSON 只留大盤與入選數 | 未開始 |
+| 前端權限 | 依會員身分顯示名單，未訂閱者看到解鎖提示 | 未開始 |
+| 金流 | 綠界定期定額、付款通知自動開通／延長 | 待綠界特店審核 |
+
+**預覽登入介面**：網址加上 `?auth=preview`（例如 <https://zxcheng19970303.github.io/tw-macd-screener/?auth=preview>）。預覽模式不連線、不建立帳號、不寄信；沒加參數時登入按鈕不會出現。
+
+**啟用登入（Supabase 專案建立後）**：
+
+1. Supabase → Authentication → Sign In / Providers：開啟 Email，並開啟「Confirm email」
+2. Authentication → Policies（或 Password 設定）：最短 8 碼，要求英文字母與數字（與 `auth.js` 的 `passwordMin` 一致）
+3. Authentication → URL Configuration：Site URL 與 Redirect URLs 填正式網址（搬到 Cloudflare 後要改成新網域）
+4. Authentication → Emails → SMTP Settings：改用 Resend（內建寄信每小時只能寄幾封）
+5. 補上服務條款與隱私權政策頁面，並在註冊的同意勾選處加上連結
+6. `docs/auth.js` 開頭的 `CONFIG` 填入專案網址與 anon（或 publishable）key。這把 key 可以公開；service_role／secret key 只能放 GitHub Secrets
+7. 實測：註冊收信、點驗證連結回站自動登入、登出再登入、忘記密碼、連結過期
+
 ## M3 上線驗收
 
 數值比對與抽查可在 GitHub 上完成，不需本機 Python：Actions → compare → Run workflow，輸入代號（以空白分隔）與日期，結果在該次執行的 Summary。本機則是 `python -m screener.compare 2330 2317 2454 --date YYYY-MM-DD`。
@@ -149,6 +174,7 @@ GitHub 右上角頭像 → Settings → Developer settings → Personal access t
 | `screener/` | 程式（各模組職責見 `AGENTS.md`；`market.py` 產生大盤指數） |
 | `tests/` | pytest 單元與流程測試 |
 | `docs/index.html` | 儀表板（暗色毛玻璃風格，原生 JavaScript 與手寫 SVG 圖表，無外部套件、字型與追蹤） |
+| `docs/auth.js` | 會員登入（Supabase Auth）；設定好之前不顯示，也不載入任何外部程式 |
 | `docs/data/` | `latest.json`、`history.json`、`market.json`（大盤指數）；由 workflow 自動更新 |
 | `.github/workflows/daily.yml` | 每日選股排程 |
 | `.github/workflows/tests.yml` | push／PR 時執行 pytest |
