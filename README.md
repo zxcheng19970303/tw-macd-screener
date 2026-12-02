@@ -97,7 +97,7 @@ GitHub 右上角頭像 → Settings → Developer settings → Personal access t
 | 欄位 | 填寫 |
 | --- | --- |
 | Token name | `tw-macd-screener cron` |
-| Expiration | 最長可選的期限（到期前要換新，建議在行事曆設提醒） |
+| Expiration | 可選 No expiration（不過期）。這支權杖只能操作本 repo 的 Actions，不能改程式或資料；萬一外洩，到 GitHub 刪掉重建即可。若選有期限，到期前要換新 |
 | Repository access | Only select repositories → `tw-macd-screener` |
 | Permissions → Repository permissions | **Actions：Read and write**（其他維持 No access；Metadata 會自動設為 Read-only） |
 
@@ -123,7 +123,7 @@ GitHub 右上角頭像 → Settings → Developer settings → Personal access t
 | 狀況 | 處理 |
 | --- | --- |
 | 某次執行顯示「本次不發布」 | 非交易日、交易所或 Yahoo 尚未更新完整時屬正常，後面的補跑排程會接手；連假或颱風假也會如此 |
-| 晚上沒有更新 | 到 cron-job.org 看執行紀錄是否回 204、Actions 頁是否有對應執行；可手動 Run workflow（填日期）補跑。權杖過期時 cron-job.org 會回 401，需換新權杖 |
+| 晚上沒有更新 | 到 cron-job.org 看執行紀錄是否回 204、Actions 頁是否有對應執行；可手動 Run workflow（填日期）補跑。權杖被刪除或過期時 cron-job.org 會回 401，需重建權杖並貼回 |
 | 抓價失敗比例超過 20% | 多半是 Yahoo 暫時限流，隔一段時間手動重跑；持續發生時評估改用 FinMind（只需改 `prices.py`） |
 | 儀表板第 1 組顯示「本組未更新」 | 當晚 Yahoo 的 60 分 K 抓取失敗超過 20%，第 2 組與觀察清單仍照常發布；可隔一段時間手動重跑當天 |
 | Pages 沒有更新 | 確認 Actions 有產生 `data: YYYY-MM-DD screener results` commit，再看 Actions 頁的 pages-build-deployment 是否成功 |
